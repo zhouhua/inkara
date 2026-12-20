@@ -71,6 +71,30 @@ export async function gateAskConsume(req: Request): Promise<BillingGateResult> {
   return { ok: true, subjectId, via: result.via, store };
 }
 
+/** Logged-in desktop clients bill the user id directly; no anon cookie. */
+export async function gateUserAskConsume(
+  userId: string,
+): Promise<BillingGateResult> {
+  const db = await resolveD1();
+  if (!db) {
+    return {
+      ok: false,
+      status: 503,
+      error: "billing_unavailable",
+      message: "D1 binding missing",
+    };
+  }
+
+  const store = createD1BillingStore(db);
+  const now = new Date();
+  await ensureDailyGrant(store, userId, now);
+  const result = await consumeOne(store, userId, now);
+  if (!result.ok) {
+    return { ok: false, status: 429, error: "quota_exhausted" };
+  }
+  return { ok: true, subjectId: userId, via: result.via, store };
+}
+
 export async function refundAskConsume(
   gate: Extract<BillingGateResult, { ok: true }>,
 ): Promise<void> {

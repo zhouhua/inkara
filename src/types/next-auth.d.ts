@@ -3,7 +3,7 @@ import type { UserRole, UserStatus } from "@/lib/user-fields";
 
 declare module "next-auth" {
   interface Session {
-    user: Omit<DefaultSession["user"], "email"> & {
+    user: Omit<NonNullable<DefaultSession["user"]>, "email"> & {
       id: string;
       email?: string | null;
       phone?: string | null;
